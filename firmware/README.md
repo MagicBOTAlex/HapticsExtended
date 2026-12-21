@@ -1,0 +1,126 @@
+# Haptics Extended — device firmware
+
+Standalone ESP-IDF firmware for a haptic device. Extracted from the HapticEngine
+that used to live inside OpenIris, so a board that only drives motors no longer
+has to run an eye-tracking firmware.
+
+Haptics Extended POSTs `{"strength": 0..100}` to `http://<device>:82/<channel>`;
+this serves those endpoints and drives one PWM channel per motor.
+
+## Setup
+
+```sh
+cp src/credentials.h.example src/credentials.h   # then fill in SSID/password
+pio run -t upload
+pio run -t monitor
+```
+
+`src/credentials.h` is gitignored. Do not commit WiFi passwords.
+
+The console runs on the C3's **USB Serial/JTAG**, not UART0. That is deliberate:
+UART0 on the ESP32-C3 is GPIO20/21, and GPIO20 drives a motor gate. The setting
+lives in `sdkconfig.defaults`.
+
+## Channels
+
+Edit the table at the top of `src/motors.c`. Each entry's `name` becomes its URL
+path, so it must match the `dest` in your routes.
+
+| Channel | GPIO | XIAO pin |
+|---|---|---|
+| `RightEar` | 10 | D10 |
+| `LeftEar` | 7 | D5 |
+| `Motor3` | 20 | D7 |
+| `Motor4` | 6 | D4 |
+
+Example route in `HapticExtendedSettings.json`:
+
+```json
+{
+  "src": "/avatar/parameters/pat_left",
+  "dest": "http://192.168.50.44:82/LeftEar",
+  "mapping": { "from": {"upper": 1, "lower": 0.5},
+               "to":   {"upper": 100, "lower": 0} }
+}
+```
+
+`src` has to be the full OSC address VRChat sends, which is
+`/avatar/parameters/<ParameterName>`. The app's Testing tab lists the addresses
+actually arriving, so you can copy one instead of guessing.
+
+Routes point at a literal IP, so give the board a DHCP reservation or set
+`WIFI_STATIC_IP` in `credentials.h` — otherwise the routes break when the lease
+changes.
+
+## Endpoints
+
+| Method | Path | Response |
+|---|---|---|
+| `POST` | `/<channel>` | `OK` — body `{"strength": 0..100}` |
+| `GET` | `/ping` | `pong` |
+| `GET` | `/` | `Haptic engine is running` |
+| `GET` | `/status` | JSON: every channel's strength, duty, GPIO |
+| `OPTIONS` | `/*` | CORS preflight |
+
+`400` on a missing or non-numeric `strength`, `400` on a bad body length.
+CORS allows `http://localhost:1420`, the Tauri dev origin, as the original did.
+
+`/status` is the quick way to tell a dead motor from a route that never arrives:
+
+```sh
+curl -s http://192.168.50.44:82/status
+curl -s -XPOST -H 'Content-Type: application/json' \
+     -d '{"strength":40}' http://192.168.50.44:82/LeftEar
+```
+
+## What changed from the OpenIris original
+
+Behaviour on the wire is identical. These are the differences:
+
+**Bugs fixed.** The original registered its `OPTIONS /*` handler against an
+uninitialised server handle *before* `httpd_start()`, so CORS preflight never
+worked; it also never set `uri_match_fn`, so `"/*"` would only have matched the
+literal two-character URI. `httpd_req_recv()` is now looped, since one call can
+return a partial body. `ctrl_port` is left at its default instead of being set
+to the HTTP port.
+
+**Safety added.** Gates are driven low before the PWM peripheral is configured,
+so a reset cannot leave a motor running. Channels are zeroed if nothing
+refreshes them for `FAILSAFE_MS` (5 s; Haptics Extended repeats every 2 s), and
+on WiFi disconnect. The original had neither — a crashed app left the motors on.
+Set `FAILSAFE_MS` to 0 to restore the old behaviour.
+
+**PWM frequency.** The original used Arduino `analogWrite()`, roughly 1 kHz and
+audible. This uses LEDC at 16 kHz. Lower `PWM_FREQ_HZ` in `src/config.h` to
+reproduce the original feel.
+
+**No cJSON.** ESP-IDF 6 dropped it from the core components, so the single
+`strength` field is extracted directly. `json_number_field()` in `src/api.c` is
+not a general JSON parser and does not claim to be — the only producer is
+Haptics Extended's `serde_json`.
+
+## Configuration
+
+`src/config.h`:
+
+| Setting | Default | Notes |
+|---|---|---|
+| `HTTP_PORT` | 82 | Matches the original and the example routes |
+| `STRENGTH_MAX` | 100 | Strength is a percentage, as in the original |
+| `PWM_FREQ_HZ` | 16000 | Original was ~1 kHz |
+| `MOTOR_DUTY_CAP` | 255 | No cap, as the original. **Lower it if the motor rail exceeds the motors' rating** — 3 V motors on a 5 V rail want ~153 (60 %) |
+| `FAILSAFE_MS` | 5000 | 0 disables |
+
+## Toolchain note
+
+Pinned to the default `espressif32` platform (ESP-IDF 6.0). Pinning back to
+`espressif32@6.13.0` (IDF 5.5.3) does not work on this machine: provisioning
+that IDF's Python venv needs `idf_component_manager` → `pydantic-core`, which
+has no wheel for Python 3.14 and fails to build from source because the rustup
+linker wrapper is broken.
+
+## Status
+
+Compiles clean — 27.6 % flash, 9.6 % RAM. **Not yet run on hardware.** Before
+connecting motors, check one channel with an LED and series resistor and confirm
+that a low strength gives a low duty and that 0 is genuinely off.

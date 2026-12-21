@@ -9,3 +9,12 @@ node_modules
 vite.config.js.timestamp-*
 vite.config.ts.timestamp-*
 src-tauri/HapticExtendedSettings.json
+
+# ESP-IDF firmware
+firmware/.pio/
+firmware/build/
+firmware/sdkconfig
+firmware/sdkconfig.*
+!firmware/sdkconfig.defaults
+# WiFi credentials -- never commit
+firmware/src/credentials.h

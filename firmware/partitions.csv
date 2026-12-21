@@ -1,0 +1,8 @@
+# The default single-factory table gives a 1 MB app partition, which this
+# firmware fills to ~83 % -- WiFi plus the HTTP server is most of it. The XIAO
+# has 4 MB of flash, so give the app 3 MB and stop worrying about it.
+#
+# Name,     Type, SubType, Offset,   Size
+nvs,        data, nvs,     0x9000,   0x6000
+phy_init,   data, phy,     0xf000,   0x1000
+factory,    app,  factory, 0x10000,  0x300000
