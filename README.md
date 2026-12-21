@@ -1,3 +1,5 @@
+# Ai has now taken over development of this project
+
 # Haptics Extended
 This project is inspired by [PatStrap](https://github.com/danielfvm/Patstrap), but does not share any code.
 ## NOTE: This is not compatible with PatStrap's ESP Firmware.
