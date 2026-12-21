@@ -2,15 +2,34 @@ import {invoke} from '@tauri-apps/api/core';
 import { Route } from './json/jsonTypes';
 import { writable, type Subscriber, type Unsubscriber } from 'svelte/store';
 
-// Loaded from the settingsjson
+/** Set when a saved change only takes effect after a restart (ports). */
+export const restartRequired = writable(false);
+
+// Loaded from whichever instance owns the engine: this process, or a daemon.
 export class Settings {
   public routes: Route[];
   public port: number;
+  /**
+   * When true we let the OS pick a free UDP port and announce it to VRChat over
+   * OSCQuery (mDNS + a small HTTP server), instead of squatting on `port`.
+   * That is what lets Haptics Extended run alongside other OSC apps, which
+   * would otherwise fight over port 9001.
+   */
+  public useOscQuery: boolean;
+  /** Port of the local control API that other instances attach to. */
+  public controlPort: number;
   private store = writable<Settings>(this);
 
-  constructor(routes: Route[] | undefined = undefined, port: number | undefined = undefined) {
+  constructor(
+    routes: Route[] | undefined = undefined,
+    port: number | undefined = undefined,
+    useOscQuery: boolean | undefined = undefined,
+    controlPort: number | undefined = undefined
+  ) {
     this.routes = routes ?? [];
     this.port = port ?? 9001;
+    this.useOscQuery = useOscQuery ?? true;
+    this.controlPort = controlPort ?? 9430;
   }
 
   subscribe(run: Subscriber<Settings>): Unsubscriber {
@@ -26,63 +45,59 @@ export class Settings {
     this.store.set(this);
   }
 
-
   /**
-   * Tries to load + validate your settings JSON.
+   * Reads the settings from the running engine (which loaded them from disk).
    * @returns a Settings instance, or null if anything went wrong.
-   * Vibe debugged. At least I disclaimer it!
    */
   static async tryLoadSettings(): Promise<Settings | null> {
-    let rawJson: string;
+    let obj: any;
     try {
-      // 1) Read the file
-      rawJson = await invoke<string>(
-        "read_file",
-        {
-          path: "./HapticExtendedSettings.json"
-        }
-      );
+      obj = await invoke<any>("loadSettings");
     } catch (err) {
-      console.error("Could not read settings file", err);
+      console.error("Could not read the settings", err);
       return null;
     }
 
-    let obj: any;
     try {
-      // 2) Parse the JSON
-      obj = JSON.parse(rawJson);
-    } catch (err) {
-      console.error("Settings JSON is invalid", err);
-      return null;
-    }
-    
-    // 4) Map + validate each route however you like
-    try {
-      const routes = obj.routes.map((r: any) =>
-        Route.fromObject(r)
-      );
-      return new Settings(routes, obj.port);
+      const routes = (obj.routes ?? []).map((r: any) => Route.fromObject(r));
+      return new Settings(routes, obj.port, obj.useOscQuery, obj.controlPort);
     } catch (err) {
       console.error("One of the routes failed to parse", err);
       return null;
     }
   }
 
-  public async save(): Promise<boolean> {
-    // Prepare the JSON with pretty printing
-    const payload = { routes: this.routes, port: this.port };
-    const content = JSON.stringify(payload, null, 2);
+  /** The plain object the Rust side expects; never the class instance. */
+  private payload() {
+    return {
+      routes: this.routes.map((route) => ({
+        src: route.src ?? "",
+        dest: route.dest ?? "",
+        mapping: {
+          from: { upper: route.mapping.from.upper, lower: route.mapping.from.lower },
+          to: { upper: route.mapping.to.upper, lower: route.mapping.to.lower }
+        }
+      })),
+      port: this.port,
+      useOscQuery: this.useOscQuery,
+      controlPort: this.controlPort
+    };
+  }
 
+  /**
+   * Saves through the engine, so a change made in the GUI also reaches a
+   * running daemon instead of only touching the file on disk.
+   */
+  public async save(): Promise<boolean> {
     try {
-      await invoke<void>('write_file', {
-        path: './HapticExtendedSettings.json',
-        content
+      const result = await invoke<{ restartRequired: boolean }>('saveSettings', {
+        settings: this.payload()
       });
-      // update subscribers so UI stays in sync
+      restartRequired.set(result.restartRequired);
       this.store.set(this);
       return true;
     } catch (err) {
-      console.error('Could not write settings file', err);
+      console.error('Could not save the settings', err);
       return false;
     }
   }
@@ -93,14 +108,12 @@ export class Settings {
   }
 
   public removeRoute(route: Route): boolean {
-    console.log(route)
-    console.log(this.routes)
     const idx = this.routes.findIndex(r => r.src === route.src);
-  
+
     if (idx == -1) {
       return false;
     }
-  
+
     this.routes.splice(idx, 1);
     this.store.set(this);
     return true;

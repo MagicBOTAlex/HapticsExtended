@@ -26,4 +26,10 @@ tauri-plugin-fs = "2"
 tauri-plugin-shell = "2"
 rosc = "0.6"
 tokio = {version="1.44.2", features= ["full"] }
-reqwest = {version="0.12.15", features= ["json"] }
+reqwest = {version="0.12.15", features= ["json", "blocking"] }
+time = { version = "0.3", features = ["formatting", "macros"] }
+# OSCQuery: mDNS advertisement + HTTP JSON directory
+anyhow = "1"
+hickory-proto = { version = "0.26.1", features = ["mdns"] }
+socket2 = { version = "0.6", features = ["all"] }
+if-addrs = { version = "0.15", features = ["link-local"] }

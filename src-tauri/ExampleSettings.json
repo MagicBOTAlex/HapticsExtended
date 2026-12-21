@@ -1,9 +1,15 @@
 {
     "comment1": "Why tf does json not support comments",
     "comment2": "TODO: Add merging multiple support",
+    "comment3": "useOscQuery: announce ourselves to VRChat over OSCQuery on a free port. When false, we bind 'port' directly.",
+    "comment4": "controlPort: local API that the GUI attaches to when a headless daemon is already running.",
+    "useOscQuery": true,
+    "port": 9001,
+    "controlPort": 9430,
+    "comment5": "src must be the full OSC address VRChat sends: /avatar/parameters/<ParameterName>",
     "routes": [
         {
-            "src": "/pat_left",
+            "src": "/avatar/parameters/pat_left",
             "dest": "http://192.168.50.44:82/LeftEar",
             "mapping": {
                 "from": {
@@ -17,7 +23,7 @@
             }
         },
         {
-            "src": "/pat_right",
+            "src": "/avatar/parameters/pat_right",
             "dest": "http://192.168.50.44:82/RightEar",
             "mapping": {
                 "from": {

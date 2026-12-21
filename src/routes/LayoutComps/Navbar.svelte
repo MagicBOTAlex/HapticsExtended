@@ -43,6 +43,7 @@
         <div role="tablist" class="tabs tabs-border w-full shadow">
             <a role="tab" class="tab {(currentPath == '/') ? 'tab-active' : ''}" href="/">Control</a>
             <a role="tab" class="tab {(currentPath  == '/settings') ? 'tab-active' : ''}" href="/settings">Settings</a>
+            <a role="tab" class="tab {(currentPath  == '/testing') ? 'tab-active' : ''}" href="/testing">Testing</a>
         </div>
     </div>
 </div>

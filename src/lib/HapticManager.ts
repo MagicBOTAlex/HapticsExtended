@@ -1,73 +1,147 @@
-import { hapticSettings } from "./stores";
 import { invoke } from '@tauri-apps/api/core';
 import { listen } from "@tauri-apps/api/event";
 import { OscPayload, type RawOscPayload } from "@src/lib/types/OscPayload";
+import { writable } from "svelte/store";
+
+/** The OSC listener of whichever instance owns the engine. */
+export type OscServerInfo = {
+    port: number;
+    oscQuery: boolean;
+    httpPort: number | null;
+    oscQueryError: string | null;
+};
+
+/** Status reported by an instance we are attached to. */
+export type DaemonStatus = {
+    app: string;
+    version: string;
+    pid: number;
+    headless: boolean;
+    osc: OscServerInfo | null;
+    settingsPath: string;
+    controlPort: number | null;
+    routes: number;
+};
+
+export type AppStatus = {
+    /** "embedded": we own the engine. "remote": a daemon does. */
+    mode: "embedded" | "remote";
+    connected: boolean;
+    controlPort: number | null;
+    daemon: DaemonStatus | null;
+    osc: OscServerInfo | null;
+    settingsPath: string;
+    headless: boolean;
+    warning: string | null;
+};
+
+export type HapticSent = { src: string; dest: string; strength: number };
+
+/** How this process is running, and what the engine is doing. */
+export const appStatus = writable<AppStatus | null>(null);
+/** Set when the status could not be read at all. */
+export const appError = writable<string | null>(null);
+/** Most recent OSC message, for the activity readout. */
+export const lastOscMessage = writable<{ address: string; value: string; at: number } | null>(null);
+
+/** One row per OSC address seen, newest address first, for the testing screen. */
+export type MonitorEntry = {
+    address: string;
+    value: string;
+    numeric: number | null;
+    at: number;
+    count: number;
+};
+export const oscMonitor = writable<MonitorEntry[]>([]);
+const MONITOR_LIMIT = 60;
+
+export function clearOscMonitor() {
+    oscMonitor.set([]);
+}
+/** Most recent haptic request the engine sent to a device. */
+export const lastHapticSent = writable<(HapticSent & { at: number }) | null>(null);
 
 export class HapticManager {
     public isRunning = false;
+    private listening = false;
 
     constructor() {
 
     }
 
+    /**
+     * Routing happens in Rust now (so it keeps working with no window open);
+     * this only mirrors what is going on for the UI.
+     */
     async handleOscMessage(rawPayload: RawOscPayload) {
-        let oscPayload = OscPayload.fromRaw(rawPayload);
-        let route = hapticSettings.routes.find(x => x.src == oscPayload.address);
-        let mappedValue = this.map(oscPayload.args[0] as number, route!.mapping!.from.lower, route!.mapping!.from.upper, route!.mapping!.to.lower, route!.mapping!.to.upper); // Just gonna assume a float at 0 intex. idc anymore lol
-        // console.log("Senting strength: " + mappedValue);
+        const oscPayload = OscPayload.fromRaw(rawPayload);
+        const value = oscPayload.args.map((arg) => String(arg)).join(", ");
+        const first = oscPayload.args[0];
+        const numeric = typeof first === "number" ? first : typeof first === "boolean" ? (first ? 1 : 0) : null;
+        const at = Date.now();
 
-        invoke("sendToHapticInstance", {dest:route!.dest!, strength:Math.floor(mappedValue) })
+        lastOscMessage.set({ address: oscPayload.address, value, at });
 
-        // console.log("Received from \"" + oscPayload.address + "\"");
-
-        // for (let i = 0; i < oscPayload.args.length; i++)  {
-        //     console.log(oscPayload.args[i]);
-        // }
-        // console.log(oscPayload);
+        oscMonitor.update((entries) => {
+            const index = entries.findIndex((entry) => entry.address === oscPayload.address);
+            if (index >= 0) {
+                const entry = entries[index];
+                const updated = [...entries];
+                updated[index] = { ...entry, value, numeric, at, count: entry.count + 1 };
+                return updated;
+            }
+            return [
+                { address: oscPayload.address, value, numeric, at, count: 1 },
+                ...entries
+            ].slice(0, MONITOR_LIMIT);
+        });
     }
 
-    public async sendToHapticInstance(destUrl: string, strength: number = 100): Promise<any> {
-        // // This is old, and the new way is done through rust
-        // const body = { strength };
-
-        // try {
-        //     const response = await fetch(destUrl, {
-        //         method: 'POST',
-        //         headers: {
-        //             'Content-Type': 'application/json'
-        //         },
-        //         body: JSON.stringify(body)
-        //     });
-
-        //     if (!response.ok) {
-        //         throw new Error(`Server responded with ${response.status}: ${response.statusText}`);
-        //     }
-
-        //     // assuming the server returns JSON
-        //     const data = await response.json();
-        //     return data;
-        // } catch (error) {
-        //     console.error('Error sending to haptic instance:', error);
-        //     throw error;
-        // }
+    /** One-off manual shot at a device, used for testing a route. */
+    public async sendToHapticInstance(destUrl: string, strength: number = 100): Promise<void> {
+        await invoke("sendToHapticInstance", { dest: destUrl, strength: Math.floor(strength) });
     }
 
-
-    public async start(port: number = -1) {
-        this.isRunning = true;
-
-        if (port < 0) {
-            port = hapticSettings.port;
-            console.log(port);
+    /**
+     * Attaches to the engine. The engine itself is started by Rust at launch,
+     * either in this process or in a daemon we connected to.
+     */
+    public async start() {
+        if (!this.listening) {
+            this.listening = true;
+            await listen<RawOscPayload>("OnOscMessage", async (event) => {
+                await this.handleOscMessage(event.payload);
+            });
+            await listen<HapticSent>("OnHapticSent", (event) => {
+                lastHapticSent.set({ ...event.payload, at: Date.now() });
+            });
+            await listen("OnSettingsChanged", async () => {
+                await this.refreshStatus();
+            });
+            await listen<{ connected: boolean }>("OnDaemonConnection", async () => {
+                await this.refreshStatus();
+            });
         }
 
-        invoke<string>("startOscServer", {serverPort: port});
-        listen<RawOscPayload>("OnOscMessage", async (event) => { await this.handleOscMessage(event.payload) });
+        await this.refreshStatus();
+        this.isRunning = true;
+    }
+
+    public async refreshStatus(): Promise<AppStatus | null> {
+        try {
+            const status = await invoke<AppStatus>("getAppStatus");
+            appStatus.set(status);
+            appError.set(null);
+            return status;
+        } catch (err) {
+            appError.set(String(err));
+            console.error("Could not read the app status", err);
+            return null;
+        }
     }
 
     public async stop() {
-        console.warn("Stopping server is not implimented");
-        // this.isRunning = false;
+        console.warn("Stopping the engine from the UI is not implemented");
     }
 
     public map(
@@ -80,5 +154,5 @@ export class HapticManager {
         const mapped = ((value - inMin) * (outMax - outMin)) / (inMax - inMin) + outMin;
         return Math.min(Math.max(mapped, Math.min(outMin, outMax)), Math.max(outMin, outMax));
     }
-    
+
 }
