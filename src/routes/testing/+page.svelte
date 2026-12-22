@@ -78,9 +78,43 @@
         return new Date(at).toLocaleTimeString();
     }
 
-    $: destinations = Array.from(
+    // Route destinations only cover channels something is routed to. Ask each
+    // device's /status for its full channel list so unrouted motors can be
+    // tested too.
+    let discovered: string[] = [];
+
+    async function discoverChannels(dests: string[]) {
+        const origins = new Set<string>();
+        for (const dest of dests) {
+            try {
+                origins.add(new URL(dest).origin);
+            } catch {
+                // not a URL; nothing to discover
+            }
+        }
+
+        const found: string[] = [];
+        for (const origin of origins) {
+            try {
+                const probe = await invoke<DeviceProbe>("pingHapticInstance", { dest: origin });
+                const channels = JSON.parse(probe.body)?.channels;
+                if (Array.isArray(channels)) {
+                    for (const channel of channels) {
+                        if (typeof channel?.name === "string") found.push(`${origin}/${channel.name}`);
+                    }
+                }
+            } catch {
+                // offline, or firmware without /status: fall back to the routes
+            }
+        }
+        discovered = found;
+    }
+
+    $: routeDests = Array.from(
         new Set($hapticSettings.Routes.map((route) => route.dest).filter((dest): dest is string => !!dest))
     );
+    $: discoverChannels(routeDests);
+    $: destinations = Array.from(new Set([...routeDests, ...discovered])).sort();
     $: routed = new Set($hapticSettings.Routes.map((route) => route.src));
 </script>
 
