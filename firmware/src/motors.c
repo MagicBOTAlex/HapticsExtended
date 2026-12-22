@@ -15,11 +15,14 @@ static const char *TAG = "motors";
 // ---------------------------------------------------------------------------
 // Channel table. Edit this to match your wiring; `name` is also the endpoint.
 // ---------------------------------------------------------------------------
+// Named by physical motor number, matching the silkscreen-free board's MOTOR 1..4
+// nets in boards/pulse-c3. No semantic aliases: an endpoint addresses a motor
+// directly, and what that motor means is decided by the route that targets it.
 const haptic_channel_cfg_t HAPTIC_CHANNELS[] = {
-    {"RightEar", 10},  // XIAO D10
-    {"LeftEar", 7},    // XIAO D5
-    {"Motor3", 20},    // XIAO D7  -- also UART0 RX, console is on USB
-    {"Motor4", 6},     // XIAO D4
+    {"Motor1", 10},  // XIAO D10 -> Q1
+    {"Motor2", 7},   // XIAO D5  -> Q2
+    {"Motor3", 20},  // XIAO D7  -> Q3  (also UART0 RX, console is on USB)
+    {"Motor4", 6},   // XIAO D4  -> Q4
 };
 const size_t HAPTIC_CHANNEL_COUNT =
     sizeof(HAPTIC_CHANNELS) / sizeof(HAPTIC_CHANNELS[0]);

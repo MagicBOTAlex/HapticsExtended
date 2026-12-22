@@ -21,24 +21,51 @@ The console runs on the C3's **USB Serial/JTAG**, not UART0. That is deliberate:
 UART0 on the ESP32-C3 is GPIO20/21, and GPIO20 drives a motor gate. The setting
 lives in `sdkconfig.defaults`.
 
+## The board
+
+**Pulse C3** — a four-channel low-side MOSFET carrier for a Seeed XIAO ESP32-C3,
+powered from USB 5 V with no battery. Design lives in a separate repository:
+`vibration-controller`, board `boards/pulse-c3` (KiCad, title "Pulse C3 · XIAO
+ESP32-C3, USB powered", rev A).
+
+![Pulse C3 board, top](../docs/images/pulse-c3-board-top.png)
+
+*KiCad 3D render, top. The real board is single-sided bare copper, home-etched,
+with no solder mask or silkscreen — the green shown here is the renderer's
+default. Four JST XH 2.50 mm motor connectors along the top edge, four D4184
+MOSFETs in TO-252, 47 kΩ through-hole gate pulldowns, and the side button at the
+lower right. The XIAO is reflowed flat onto the castellated pad rows in the
+middle.*
+
+Copper artwork for home etching: [`docs/images/pulse-c3-etch-mirrored-2x2.svg`](../docs/images/pulse-c3-etch-mirrored-2x2.svg)
+(mirrored, 2×2 up, for toner transfer).
+
+> A rendered schematic is not in this repo yet — see the handoff note in
+> `docs/HARDWARE-ASSETS-HANDOFF.md`.
+
 ## Channels
 
 Edit the table at the top of `src/motors.c`. Each entry's `name` becomes its URL
 path, so it must match the `dest` in your routes.
 
-| Channel | GPIO | XIAO pin |
-|---|---|---|
-| `RightEar` | 10 | D10 |
-| `LeftEar` | 7 | D5 |
-| `Motor3` | 20 | D7 |
-| `Motor4` | 6 | D4 |
+| Channel | GPIO | XIAO pin | Schematic |
+|---|---|---|---|
+| `Motor1` | 10 | D10 | Q1 gate + R1 → J1 |
+| `Motor2` | 7 | D5 | Q2 gate + R2 → J2 |
+| `Motor3` | 20 | D7 | Q3 gate + R3 → J3 |
+| `Motor4` | 6 | D4 | Q4 gate + R4 → J4 |
+
+Channels are named by physical motor number, not by what the motor does. An
+endpoint addresses a motor directly; meaning is assigned by whichever route
+targets it, so `/pat_left` → `/Motor2` is a decision in your settings, not in
+the firmware.
 
 Example route in `HapticExtendedSettings.json`:
 
 ```json
 {
   "src": "/avatar/parameters/pat_left",
-  "dest": "http://192.168.50.44:82/LeftEar",
+  "dest": "http://192.168.50.55:82/Motor2",
   "mapping": { "from": {"upper": 1, "lower": 0.5},
                "to":   {"upper": 100, "lower": 0} }
 }
@@ -68,9 +95,9 @@ CORS allows `http://localhost:1420`, the Tauri dev origin, as the original did.
 `/status` is the quick way to tell a dead motor from a route that never arrives:
 
 ```sh
-curl -s http://192.168.50.44:82/status
+curl -s http://192.168.50.55:82/status
 curl -s -XPOST -H 'Content-Type: application/json' \
-     -d '{"strength":40}' http://192.168.50.44:82/LeftEar
+     -d '{"strength":40}' http://192.168.50.55:82/Motor2
 ```
 
 ## What changed from the OpenIris original

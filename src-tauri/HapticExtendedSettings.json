@@ -2,7 +2,7 @@
   "routes": [
     {
       "src": "/pat_left",
-      "dest": "http://192.168.50.55:82/LeftEar",
+      "dest": "http://192.168.50.55:82/Motor2",
       "mapping": {
         "from": {
           "upper": 1,
@@ -16,7 +16,7 @@
     },
     {
       "src": "/pat_right",
-      "dest": "http://192.168.50.55:82/RightEar",
+      "dest": "http://192.168.50.55:82/Motor1",
       "mapping": {
         "from": {
           "upper": 0.9,

@@ -1,41 +1,40 @@
 {
-    "comment1": "Why tf does json not support comments",
-    "comment2": "TODO: Add merging multiple support",
-    "comment3": "useOscQuery: announce ourselves to VRChat over OSCQuery on a free port. When false, we bind 'port' directly.",
-    "comment4": "controlPort: local API that the GUI attaches to when a headless daemon is already running.",
-    "useOscQuery": true,
-    "port": 9001,
-    "controlPort": 9430,
-    "comment5": "src must be the full OSC address VRChat sends: /avatar/parameters/<ParameterName>",
-    "routes": [
-        {
-            "src": "/avatar/parameters/pat_left",
-            "dest": "http://192.168.50.44:82/LeftEar",
-            "mapping": {
-                "from": {
-                    "upper": 1,
-                    "lower": 0.5
-                },
-                "to": {
-                    "upper": 100,
-                    "lower": 0
-                }
-            }
+  "comment1": "Why tf does json not support comments",
+  "comment2": "TODO: Add merging multiple support",
+  "comment3": "useOscQuery: announce ourselves to VRChat over OSCQuery on a free port. When false, we bind 'port' directly.",
+  "comment4": "controlPort: local API that the GUI attaches to when a headless daemon is already running.",
+  "useOscQuery": true,
+  "port": 9001,
+  "controlPort": 9430,
+  "comment5": "src must be the full OSC address VRChat sends: /avatar/parameters/<ParameterName>",
+  "routes": [
+    {
+      "src": "/avatar/parameters/pat_left",
+      "dest": "http://192.168.50.44:82/Motor2",
+      "mapping": {
+        "from": {
+          "upper": 1,
+          "lower": 0.5
         },
-        {
-            "src": "/avatar/parameters/pat_right",
-            "dest": "http://192.168.50.44:82/RightEar",
-            "mapping": {
-                "from": {
-                    "upper": 1,
-                    "lower": 0.5
-                },
-                "to": {
-                    "upper": 100,
-                    "lower": 0
-                }
-
-            }
+        "to": {
+          "upper": 100,
+          "lower": 0
         }
-    ]
+      }
+    },
+    {
+      "src": "/avatar/parameters/pat_right",
+      "dest": "http://192.168.50.44:82/Motor1",
+      "mapping": {
+        "from": {
+          "upper": 1,
+          "lower": 0.5
+        },
+        "to": {
+          "upper": 100,
+          "lower": 0
+        }
+      }
+    }
+  ]
 }
