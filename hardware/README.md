@@ -37,9 +37,10 @@ The board rests on the floor of the base and is not glued. Four posts under the
 lid hold it down through small pads of 1 mm soft, non-conductive foam. Dry-fit it,
 check USB and the button, then glue the lid to the rim of the base.
 
-The numbers on the lid read **1 3 2 4** — that is the connector order across the
-board, matching the MOSFETs Q1, Q3, Q2, Q4 from left to right. They are the
-`Motor1`–`Motor4` channels in firmware.
+The lid numbers the ports **1 2 3 4** from left to right, and `Motor1`-`Motor4`
+follow the lid. The KiCad files number the two middle channels the other way
+round: port 2 is `J3` (`Q3`, `R3`, net `DRV3`) and port 3 is `J2` (`Q2`, `R2`,
+net `DRV2`).
 
 ## Provenance and licence
 

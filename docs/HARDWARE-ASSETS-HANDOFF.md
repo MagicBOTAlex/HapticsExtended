@@ -122,8 +122,8 @@ and matching the shipping firmware:
 | Channel | GPIO | XIAO pin | Chain |
 |---|---|---|---|
 | `Motor1` | 10 | D10 | Q1 gate + R1 → J1 |
-| `Motor2` | 7 | D5 | Q2 gate + R2 → J2 |
-| `Motor3` | 20 | D7 | Q3 gate + R3 → J3 |
+| `Motor2` | 20 | D7 | Q3 gate + R3 → J3 |
+| `Motor3` | 7 | D5 | Q2 gate + R2 → J2 |
 | `Motor4` | 6 | D4 | Q4 gate + R4 → J4 |
 | button | 4 | D2 | SW1 → GND |
 

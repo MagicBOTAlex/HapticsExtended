@@ -40,7 +40,7 @@
 // POST /RightEar -- keep the names matching your routes' `dest` URLs.
 //
 // The original hard-coded GPIO 2/3/4/5 with names RightEar, LeftEar, None1,
-// None2 for its board. These GPIOs are the XIAO ESP32-C3 wiring: D10, D5, D7,
+// None2 for its board. These GPIOs are the XIAO ESP32-C3 wiring: D10, D7, D5,
 // D4. Note GPIO20 is UART0 RX, which is why the console is moved to USB
 // Serial/JTAG in sdkconfig.defaults.
 typedef struct {

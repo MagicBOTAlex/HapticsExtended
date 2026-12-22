@@ -73,8 +73,10 @@ The board rests on the floor of the base and is not glued. Four posts under the
 lid hold it down through small pads of 1 mm soft, non-conductive foam. Dry-fit
 it, check USB and the button, then glue the lid to the rim of the base.
 
-The numbers on the lid read **1 3 2 4**, which is the connector order on the
-board, not a mistake. They are the `Motor1`-`Motor4` channels below.
+The lid numbers the ports **1 2 3 4** from left to right, and `Motor1`-`Motor4`
+follow the lid. The KiCad files number the two middle channels the other way
+round: port 2 is `J3` (`Q3`, `R3`, net `DRV3`) and port 3 is `J2` (`Q2`, `R2`,
+net `DRV2`).
 
 ## Channels
 
@@ -84,11 +86,11 @@ path, so it must match the `dest` in your routes.
 | Channel | GPIO | XIAO pin | Schematic |
 |---|---|---|---|
 | `Motor1` | 10 | D10 | Q1 gate + R1 → J1 |
-| `Motor2` | 7 | D5 | Q2 gate + R2 → J2 |
-| `Motor3` | 20 | D7 | Q3 gate + R3 → J3 |
+| `Motor2` | 20 | D7 | Q3 gate + R3 → J3 |
+| `Motor3` | 7 | D5 | Q2 gate + R2 → J2 |
 | `Motor4` | 6 | D4 | Q4 gate + R4 → J4 |
 
-Channels are named by physical motor number, not by what the motor does. An
+Channels are named by the port number on the lid, not by what the motor does. An
 endpoint addresses a motor directly; meaning is assigned by whichever route
 targets it, so `/pat_left` → `/Motor2` is a decision in your settings, not in
 the firmware.
