@@ -4,6 +4,14 @@ Produce accurate images of the **Pulse C3** board and enclosure for
 `firmware/README.md`, so someone else can rebuild the device. Firmware and
 software are done and are **not** part of this task.
 
+> **Status 2026-12-22: both tasks are done.** Images are in `docs/images/` and
+> embedded in `firmware/README.md`. Two statements below are out of date:
+>
+> - **Task 1 blocker:** the KiCad build that wrote the schematic is
+>   `/nix/store/g9b9qkcb6gi33aqz5vs5108f061zznv2-backplane-kicad-10.99.0-bp.13.6/share/backplane-kicad/bin/kicad-cli`.
+> - **Trap 2:** a photo of the assembled C3 now exists,
+>   `docs/images/pulse-c3-assembled-photo.jpg`.
+
 ## Repositories
 
 | What | Path | Notes |

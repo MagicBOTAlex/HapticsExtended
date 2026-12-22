@@ -30,18 +30,51 @@ ESP32-C3, USB powered", rev A).
 
 ![Pulse C3 board, top](../docs/images/pulse-c3-board-top.png)
 
-*KiCad 3D render, top. The real board is single-sided bare copper, home-etched,
-with no solder mask or silkscreen — the green shown here is the renderer's
-default. Four JST XH 2.50 mm motor connectors along the top edge, four D4184
-MOSFETs in TO-252, 47 kΩ through-hole gate pulldowns, and the side button at the
-lower right. The XIAO is reflowed flat onto the castellated pad rows in the
-middle.*
+*KiCad 3D render, top: copper layout and MOSFET positions. The XIAO, motor
+connectors, button and resistors have no usable 3D models, so they are missing
+here; the photo below shows them. The real board is single-sided bare copper,
+home-etched, with no solder mask or silkscreen. The green is the renderer's
+default.*
+
+![Assembled Pulse C3 board](../docs/images/pulse-c3-assembled-photo.jpg)
+
+*The assembled board on 0.1 inch grid paper, turned 90° clockwise from the render
+above. Left: the XIAO, reflowed flat onto its pads. Middle: the four 47 kΩ
+through-hole gate pulldowns, soldered on the copper side, and the four D4184
+MOSFETs in TO-252. Right: four JST XH 2.50 mm motor connectors, overhanging the
+board edge. Bottom left: the side button.*
 
 Copper artwork for home etching: [`docs/images/pulse-c3-etch-mirrored-2x2.svg`](../docs/images/pulse-c3-etch-mirrored-2x2.svg)
 (mirrored, 2×2 up, for toner transfer).
 
-> A rendered schematic is not in this repo yet — see the handoff note in
-> `docs/HARDWARE-ASSETS-HANDOFF.md`.
+### Schematic
+
+[![Pulse C3 schematic](../docs/images/pulse-c3-schematic.png)](../docs/images/pulse-c3-schematic.pdf)
+
+*Click for the PDF. `WAKE_N` is the side button. The numbers on `U1` are symbol
+pin numbers; the `D` names match the XIAO's own labels.*
+
+### Enclosure
+
+![Exploded view: lid, board, base](../docs/images/pulse-c3-enclosure-exploded.png)
+
+| Lid off | Closed, connector side |
+|---|---|
+| ![Board in the base](../docs/images/pulse-c3-enclosure-open.png) | ![Closed case](../docs/images/pulse-c3-enclosure-closed.png) |
+
+*Rendered from the printable base and lid and the KiCad board. The XIAO,
+connectors, resistors and button are simplified stand-ins.*
+
+Print `mech/pulse-c3-base.stl` and `mech/pulse-c3-lid.stl` from the
+`vibration-controller` repository. The lid prints upside down, flat face on the
+bed. Closed, the case is 10.6 mm tall.
+
+The board rests on the floor of the base and is not glued. Four posts under the
+lid hold it down through small pads of 1 mm soft, non-conductive foam. Dry-fit
+it, check USB and the button, then glue the lid to the rim of the base.
+
+The numbers on the lid read **1 3 2 4**, which is the connector order on the
+board, not a mistake. They are the `Motor1`-`Motor4` channels below.
 
 ## Channels
 
