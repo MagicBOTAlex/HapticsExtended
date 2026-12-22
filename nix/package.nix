@@ -5,7 +5,7 @@
   wrapGAppsHook3,
   cargo-tauri,
   nodejs,
-  pnpm_10,
+  pnpm,
   fetchPnpmDeps,
   pnpmConfigHook,
   copyDesktopItems,
@@ -51,12 +51,12 @@ rustPlatform.buildRustPackage (finalAttrs: {
   buildAndTestSubdir = "src-tauri";
   cargoLock.lockFile = ../src-tauri/Cargo.lock;
 
-  # Pinned to pnpm 10 on purpose: pnpm-lock.yaml is lockfileVersion 9.0, and
-  # nixpkgs' default pnpm is now 12.
-  pnpmDeps = (fetchPnpmDeps.override { pnpm = pnpm_10; }) {
+  # Default pnpm (12). lockfileVersion 9.0 is still the current format, so no
+  # pin is needed -- pnpm 12 reads and preserves it unchanged.
+  pnpmDeps = fetchPnpmDeps {
     inherit (finalAttrs) pname version src;
     fetcherVersion = 5;
-    hash = "sha256-aEhTQ75k2fs5tXQH2r0vHB3ZtDW2rwY4OI8qiwcNDwo=";
+    hash = "sha256-6NmRgTAsTt2jLqPMzDbLWFdsaEvuQUxseGxCdbSgtmY=";
   };
 
   nativeBuildInputs = [
@@ -64,10 +64,9 @@ rustPlatform.buildRustPackage (finalAttrs: {
     wrapGAppsHook3
     cargo-tauri.hook
     nodejs
-    # The overridden hook does not propagate the pnpm binary itself, so it has
-    # to be on PATH separately.
-    pnpm_10
-    (pnpmConfigHook.override { pnpm = pnpm_10; })
+    # pnpmConfigHook does not propagate the pnpm binary itself.
+    pnpm
+    pnpmConfigHook
     copyDesktopItems
   ];
 
