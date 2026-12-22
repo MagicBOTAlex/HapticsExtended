@@ -103,6 +103,13 @@ rustPlatform.buildRustPackage (finalAttrs: {
     })
   ];
 
+  # Under Wayland, GTK3 draws its own (Adwaita, GNOME-looking) titlebar. Running
+  # through XWayland lets the compositor draw native decorations instead, so the
+  # window matches KDE. --set-default: export GDK_BACKEND=wayland to override.
+  preFixup = ''
+    gappsWrapperArgs+=(--set-default GDK_BACKEND x11)
+  '';
+
   postInstall = ''
     for size in 32 128; do
       install -Dm644 src-tauri/icons/''${size}x''${size}.png \
