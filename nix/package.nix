@@ -106,8 +106,15 @@ rustPlatform.buildRustPackage (finalAttrs: {
   # Under Wayland, GTK3 draws its own (Adwaita, GNOME-looking) titlebar. Running
   # through XWayland lets the compositor draw native decorations instead, so the
   # window matches KDE. --set-default: export GDK_BACKEND=wayland to override.
+  #
+  # WebKitGTK's DMA-BUF renderer fails to allocate GBM buffers on NVIDIA
+  # ("Failed to create GBM buffer"), leaving the window solid grey. Disabling it
+  # falls back to a renderer that works there.
   preFixup = ''
-    gappsWrapperArgs+=(--set-default GDK_BACKEND x11)
+    gappsWrapperArgs+=(
+      --set-default GDK_BACKEND x11
+      --set-default WEBKIT_DISABLE_DMABUF_RENDERER 1
+    )
   '';
 
   postInstall = ''
