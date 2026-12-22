@@ -1,0 +1,21 @@
+(version 2)
+
+(rule "clone_13pin_strip"
+	(condition "(A.Reference == 'J10' && B.Reference == 'J6') || (A.Reference == 'J6' && B.Reference == 'J10') || (A.Reference == 'J9' && B.Reference == 'J5') || (A.Reference == 'J5' && B.Reference == 'J9')")
+	(constraint courtyard_clearance (min -5mm))
+)
+
+(rule "pulldown_between_fet_legs"
+	(condition "(A.Reference == 'R*' && B.Reference == 'Q*') || (A.Reference == 'Q*' && B.Reference == 'R*')")
+	(constraint courtyard_clearance (min -5mm))
+)
+
+(rule "home_etch_pour_to_pads"
+	(condition "(A.Type == 'Zone' && B.Type == 'Pad') || (A.Type == 'Pad' && B.Type == 'Zone')")
+	(constraint clearance (min 0.5mm))
+)
+
+(rule "m4_wake_ground_strip"
+	(condition "(A.Type == 'Zone' && B.Parent.Reference == 'U1' && (B.Pad_Number == '23' || B.Pad_Number == '24')) || (B.Type == 'Zone' && A.Parent.Reference == 'U1' && (A.Pad_Number == '23' || A.Pad_Number == '24'))")
+	(constraint clearance (min 0.35mm))
+)

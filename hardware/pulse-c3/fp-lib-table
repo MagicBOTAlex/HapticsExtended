@@ -1,0 +1,4 @@
+(fp_lib_table
+  (version 7)
+  (lib (name "PulseLocal")(type "KiCad")(uri "${KIPRJMOD}/PulseLocal.pretty")(options "")(descr "Project footprints"))
+)

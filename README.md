@@ -5,45 +5,29 @@
 OSC-driven haptics for VRChat. Inspired by [PatStrap](https://github.com/danielfvm/Patstrap),
 but shares no code — and it is **not** compatible with PatStrap's ESP firmware.
 
-The device firmware lives in [`firmware/`](firmware/): a standalone ESP-IDF project
-with no OpenIris dependency. See [firmware/README.md](firmware/README.md) for the
-board, wiring, endpoints and flashing.
+A route maps an OSC address to a device URL; the app listens for VRChat's
+parameters and POSTs a strength to the board, which drives the motors.
 
 <img src="https://github.com/user-attachments/assets/bc366839-9bb0-49f8-915a-a872a9c8c591" width="300px"/>
 
-## Routes
+## Hardware
 
-A route is an OSC address in, a device URL out:
+Everything needed to build the device is in this repository — board, enclosure
+and firmware.
 
-```json
-{
-  "src": "/avatar/parameters/pat_left",
-  "dest": "http://192.168.50.55:82/Motor2",
-  "mapping": { "from": {"upper": 1, "lower": 0.5}, "to": {"upper": 100, "lower": 0} }
-}
-```
+![Assembled Pulse C3 board](docs/images/pulse-c3-assembled-photo.jpg)
 
-`src` is matched against the **whole** OSC address, exactly. VRChat sends
-`/avatar/parameters/<ParameterName>`, so a route that only says `/pat_left` will
-never fire. Any parameter can drive a route; the name does not have to contain "pat".
+**Pulse C3**: a Seeed XIAO ESP32-C3 on a home-etched carrier, switching four
+brushed vibration motors through D4184 MOSFETs. USB 5 V, no battery.
 
-`from` is the parameter range you care about, `to` is the strength sent to the device
-(0–100). Values outside `from` are clamped, not extrapolated. The last strength is
-repeated every 2 s, so a dropped packet cannot leave a motor stuck on.
+![Exploded view: lid, board, base](docs/images/pulse-c3-enclosure-exploded.png)
 
-Endpoint names come from the channel table in
-[`firmware/src/motors.c`](firmware/src/motors.c) — each entry's name is its URL path.
+[![Pulse C3 schematic](docs/images/pulse-c3-schematic.png)](docs/images/pulse-c3-schematic.pdf)
 
-## Testing tab
-
-For working out where a signal stops. **Incoming** lists every OSC address arriving
-(● a route matches, ○ nothing is listening). **Send a parameter** injects a real OSC
-message through the running engine. **Devices** talks to each `dest` directly,
-skipping OSC.
-
-Nothing in Incoming → VRChat is not sending. ○ → the route's `src` does not match.
-● but no motor → use Devices: answers Status but does not move is wiring; no answer
-at all is network or power.
+- [`hardware/`](hardware/) — KiCad project, printable enclosure, etch artwork
+- [`firmware/`](firmware/) — standalone ESP-IDF firmware, no OpenIris dependency.
+  Endpoint names come from the channel table in
+  [`firmware/src/motors.c`](firmware/src/motors.c)
 
 ## Running
 

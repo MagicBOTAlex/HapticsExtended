@@ -1,0 +1,5 @@
+(sym_lib_table
+  (version 7)
+  (lib (name "pulse-edge")(type "KiCad")(uri "${KIPRJMOD}/pulse-c3.kicad_sym")(options "")(descr "Project symbols: installed symbols with pin types set for this design"))
+  (lib (name "Seeed_Studio_XIAO_Series")(type "KiCad")(uri "${KIPRJMOD}/Seeed_Studio_XIAO_Series.kicad_sym")(options "")(descr "Seeed Studio OPL KiCad library (XIAO series symbols)"))
+)
